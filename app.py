@@ -14,10 +14,9 @@ st.set_page_config(page_title="Delivery Delay Predictor", page_icon="🚚", layo
 ART = Path("artifacts")
 ART.mkdir(exist_ok=True)
 
-# ---- EDIT THESE -------------------------------------------------------------
-GDRIVE_FILE_ID = "YOUR_FILE_ID"   # Google Drive ID of model.joblib
-TEST_MAE = 17.0                   # test MAE from your notebook (16.967 for tuned RF)
-# -----------------------------------------------------------------------------
+GDRIVE_FILE_ID = "YOUR_FILE_ID"   
+TEST_MAE = 17.0                   
+
 
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 RISK_COLORS = {"Low Risk": "#2e9e5b", "Medium Risk": "#e0a100", "High Risk": "#d64545"}
@@ -31,16 +30,13 @@ FALLBACK_CATS = {
 }
 
 
-# ----------------------------------------------------------------------------
-# Loading
-# ----------------------------------------------------------------------------
 @st.cache_resource(show_spinner="Loading model...")
 def load_artifacts():
     model_path = ART / "model.joblib"
 
-    # Large model files can't live on GitHub, so fetch from Google Drive once.
+  
     if not model_path.exists():
-        import gdown  # handles Drive's large-file confirmation page
+        import gdown 
 
         gdown.download(id=GDRIVE_FILE_ID, output=str(model_path), quiet=True)
 
@@ -94,9 +90,6 @@ CATS = get_categories(preprocessor)
 RAW_COLS = list(getattr(preprocessor, "feature_names_in_", FALLBACK_CATS.keys()))
 
 
-# ----------------------------------------------------------------------------
-# Helpers
-# ----------------------------------------------------------------------------
 def haversine_km(lat1, lon1, lat2, lon2):
     lat1, lon1, lat2, lon2 = map(radians, [lat1, lon1, lat2, lon2])
     a = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
@@ -136,9 +129,8 @@ def explain(df):
     return g.reindex(g["shap"].abs().sort_values(ascending=False).index).head(8)
 
 
-# ----------------------------------------------------------------------------
 # UI
-# ----------------------------------------------------------------------------
+
 st.title("🚚 Delivery Delay Predictor")
 st.caption("Predict delivery time before it happens and flag deliveries with relatively high delivery-time risk.")
 
