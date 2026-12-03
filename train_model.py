@@ -32,7 +32,7 @@ def haversine_km(lat1, lon1, lat2, lon2):
     return 6371.0 * 2 * np.arctan2(np.sqrt(a), np.sqrt(1 - a))
 
 
-# ------------------------------------------------------------------ cleaning
+
 print(f"Loading {CSV_PATH} ...")
 df = pd.read_csv(CSV_PATH)
 
@@ -45,14 +45,14 @@ df["Order_Date"] = pd.to_datetime(df["Order_Date"], errors="coerce")
 df["Order_Time"] = pd.to_datetime(df["Order_Time"], format="%H:%M:%S", errors="coerce")
 df["Pickup_Time"] = pd.to_datetime(df["Pickup_Time"], format="%H:%M:%S", errors="coerce")
 
-# Remove internally inconsistent agent records (age < 18 or rating > 5)
+
 df = df.loc[~((df["Agent_Age"] < 18) | (df["Agent_Rating"] > 5))].copy()
 
 # Fix negative store coordinate signs
 df["Store_Latitude"] = df["Store_Latitude"].abs()
 df["Store_Longitude"] = df["Store_Longitude"].abs()
 
-# ------------------------------------------------------- feature engineering
+
 df["Delivery_Distance_km"] = haversine_km(
     df["Store_Latitude"], df["Store_Longitude"], df["Drop_Latitude"], df["Drop_Longitude"]
 )
@@ -60,7 +60,7 @@ df["Delivery_Distance_km"] = haversine_km(
 order_min = df["Order_Time"].dt.hour * 60 + df["Order_Time"].dt.minute
 pickup_min = df["Pickup_Time"].dt.hour * 60 + df["Pickup_Time"].dt.minute
 wait = pickup_min - order_min
-wait.loc[wait < 0] += 24 * 60  # midnight rollover
+wait.loc[wait < 0] += 24 * 60  
 df["Pickup_Wait_Minutes"] = wait
 
 df["Order_Hour"] = df["Order_Time"].dt.hour
@@ -73,7 +73,7 @@ print(f"Modeling rows: {len(X):,}")
 
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.20, random_state=RANDOM_STATE)
 
-# ------------------------------------------------------------- preprocessing
+
 numeric_transformer = Pipeline([("imputer", SimpleImputer(strategy="median")),
                                 ("scaler", StandardScaler())])
 categorical_transformer = Pipeline([("imputer", SimpleImputer(strategy="most_frequent")),
@@ -84,7 +84,7 @@ preprocessor = ColumnTransformer([("num", numeric_transformer, NUMERICAL),
 X_train_t = preprocessor.fit_transform(X_train)
 X_test_t = preprocessor.transform(X_test)
 
-# ------------------------------------------- tuned Random Forest (from notebook)
+
 print("Training Random Forest (this can take a few minutes)...")
 model = RandomForestRegressor(
     n_estimators=400,
@@ -102,7 +102,7 @@ print(f"Test MAE  : {mean_absolute_error(y_test, pred):.3f} min")
 print(f"Test RMSE : {np.sqrt(mean_squared_error(y_test, pred)):.3f} min")
 print(f"Test R2   : {r2_score(y_test, pred):.3f}")
 
-# ------------------------------------------- risk thresholds (TRAIN predictions)
+
 train_pred = model.predict(X_train_t)
 bands = {
     "p50": float(np.percentile(train_pred, 50)),
@@ -110,7 +110,7 @@ bands = {
 }
 print(f"Risk thresholds: Low <= {bands['p50']:.2f} < Medium <= {bands['p75']:.2f} < High")
 
-# --------------------------------------------------------------------- save
+
 joblib.dump(model, ART / "model.joblib", compress=3)
 joblib.dump(preprocessor, ART / "preprocessor.joblib")
 joblib.dump(list(preprocessor.get_feature_names_out()), ART / "feature_names.joblib")
